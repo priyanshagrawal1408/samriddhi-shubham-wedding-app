@@ -1,6 +1,5 @@
 .firebase/
 .vercel/
 functions/node_modules/
-functions/.env*
 *.log
 .env*

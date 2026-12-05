@@ -1,20 +1,34 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() {
+    function isBride() {
       return request.auth != null
-        && request.auth.token.role is string
-        && request.auth.token.firebase.sign_in_provider == "phone";
+        && request.auth.token.firebase.sign_in_provider == "password"
+        && request.auth.token.email
+          == "bride-family@samriddhi-weds-shubham.firebaseapp.com";
+    }
+
+    function isGroom() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == "password"
+        && request.auth.token.email
+          == "groom-family@samriddhi-weds-shubham.firebaseapp.com";
     }
 
     function isOrganizer() {
-      return signedIn() && request.auth.token.role == "organizer";
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == "password"
+        && request.auth.token.email
+          == "organizer@samriddhi-weds-shubham.firebaseapp.com";
+    }
+
+    function signedIn() {
+      return isBride() || isGroom() || isOrganizer();
     }
 
     function canReadChannel(channel) {
-      return isOrganizer()
-        || (channel == "bride" && request.auth.token.role == "bride")
-        || (channel == "groom" && request.auth.token.role == "groom");
+      return (channel == "bride" && (isBride() || isOrganizer()))
+        || (channel == "groom" && (isGroom() || isOrganizer()));
     }
 
     function validMessage() {
@@ -25,53 +39,21 @@ service cloud.firestore {
           "senderUid", "senderName", "text", "createdAt"
         ])
         && request.resource.data.senderUid == request.auth.uid
-        && request.resource.data.senderName
-          == get(/databases/$(database)/documents/members/$(request.auth.uid)).data.displayName
+        && (
+          (isBride() && request.resource.data.senderName == "Bride's Family")
+          || (isGroom() && request.resource.data.senderName == "Groom's Family")
+          || (isOrganizer() && request.resource.data.senderName == "Organizer")
+        )
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 1000
         && request.resource.data.createdAt == request.time;
     }
 
-    match /members/{memberId} {
-      allow get, list: if signedIn()
-        && (isOrganizer()
-          || memberId == request.auth.uid
-          || resource.data.role == request.auth.token.role
-          || resource.data.role == "organizer");
-      allow create, update, delete: if false;
-    }
-
-    match /phoneRoleAssignments/{assignmentId} {
-      allow read, write: if false;
-    }
-
     match /chats/{channel}/messages/{messageId} {
       allow get, list: if canReadChannel(channel);
       allow create: if canReadChannel(channel) && validMessage();
       allow update, delete: if false;
-    }
-
-    match /directThreads/{threadId} {
-      allow get: if signedIn()
-        && (isOrganizer() || request.auth.uid in resource.data.participants);
-      allow list: if signedIn()
-        && (isOrganizer() || request.auth.uid in resource.data.participants);
-      allow create, update, delete: if false;
-
-      match /messages/{messageId} {
-        function canReadThread() {
-          let threadPath = /databases/$(database)/documents/directThreads/$(threadId);
-          return signedIn()
-            && exists(threadPath)
-            && (isOrganizer()
-              || request.auth.uid in get(threadPath).data.participants);
-        }
-
-        allow get, list: if canReadThread();
-        allow create: if canReadThread() && validMessage();
-        allow update, delete: if false;
-      }
     }
 
     match /{document=**} {

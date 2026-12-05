@@ -19,24 +19,36 @@ Then visit `http://localhost:8000`.
 - Other ceremony dates and times remain marked “to be announced”; their location is Satyam Residence Tower, Block B, Flat No. 404, Gwalior, with a Google Maps search link in the event details.
 - Arrival check-in with browser geolocation geofencing and a selfie selection.
 - Camera-roll photo capture, preview, and local download.
-- Planned phone OTP sign-in with shared role credentials and a server-enforced bride, groom, or organizer role fixed to each approved phone number. Sign-in remains disabled in the deployed preview until the backend is live.
-- Planned Firestore family chat and same-family/organizer direct messages. There is no Everyone chat or cross-family chat; organizers can review messages for moderation, as disclosed on the sign-in screen.
+- Username/password sign-in with separate shared accounts for the bride's family, groom's family, and organizers.
+- Firestore family group chats: each family can access its own group, and organizers can access both. Messages show the account category, not an individual guest name. Direct messages are not available with shared category accounts.
 - Couple story, organiser-editable quiz and story, mini Ludo and Snakes & Ladders, and a photo mission with a joy-points leaderboard.
 - Organizer tools for family announcements and personal or group call previews.
 
 ## Prototype boundaries
 
-The registered Firebase Web app's public configuration is already stored in `firebase-config.js`. Phone Authentication is enabled for India, and the Vercel domain is authorized. The Firestore database exists in `asia-south1`, but its current production rules deny all reads and writes. Cloud Functions and private role secrets are not configured, so phone sign-in and chat are disabled; the deployed site is a clearly marked guest preview, not an active guest app. The `WEDDING_AUTH_READY` flag must remain `false` until the role secrets, Cloud Functions, and production rules are deployed and verified. Chat access is enforced by Firestore rules and server-issued role claims. Shared role usernames/passwords are hashed for server-side verification, and allowed phone numbers are stored as Firebase secrets. Organizers can read family-group and direct messages; guests are told this before login.
+The registered Firebase Web app's public configuration is already stored in `firebase-config.js`. The website is hosted on Vercel; it is already a web app. Phone OTP and Cloud Functions are not used in the free-tier login design. Firebase Authentication email/password accounts and Firestore are used on the Spark plan, subject to Firebase and Vercel free-tier limits. Email/password sign-in is enabled, phone sign-in is disabled, all three category accounts are provisioned, and the role-restricted Firestore rules are published. Shared credentials identify only the category, not individual guests; messages use the category label.
 
 The story and puzzle editor, check-in, games, camera previews, and reminder settings remain front-end prototype features; most are stored only in the current browser. There is no shared cloud photo storage, actual voice/video calling, closed-app push delivery, facial identity check, or AI photo recognition. These features require additional backend services. Browser notifications and event reminders work only while the page is open.
 
-## Configure Firebase authentication and chat
+## Free-tier category sign-in and chat
 
-The existing Firebase project is `samriddhi-weds-shubham`; its Web app is registered and the public config is already in `firebase-config.js`. The setup completed so far is:
+The existing Firebase project is `samriddhi-weds-shubham`; its Web app and Firestore database in `asia-south1` already exist. The app uses Firebase email/password sign-in and Firestore, so it does not need Firebase Cloud Functions or SMS-based phone sign-in. Usage remains subject to Firebase Spark and Vercel Hobby quotas. The initial Firebase setup is already complete:
 
-1. Firebase Authentication **Phone** sign-in is enabled, the SMS region policy allows India, and `samriddhi-shubham-wedding-app.vercel.app` is an authorized domain.
-2. The default Cloud Firestore database is created in `asia-south1` in production mode. Its current rules deny all access; do not loosen them until the role-aware backend is ready. Phone Auth sends numbers to Google for verification and abuse prevention; disclose this to guests as required by your privacy notice.
-3. If the Web app is re-registered, replace the config in `firebase-config.js` with the new public config from Firebase Console:
+1. Firebase Authentication **Email/Password** is enabled; **Phone** sign-in is disabled.
+2. These three Firebase users have been provisioned. The passwords are individually generated (256-bit random), stored only in a local Windows DPAPI-protected file, and never committed. The email aliases are login identifiers only, not mailboxes:
+
+   | Category username | Firebase account email | Chat label |
+   | --- | --- | --- |
+   | `BF10067` | `bride-family@samriddhi-weds-shubham.firebaseapp.com` | Bride's Family |
+   | `GF20032` | `groom-family@samriddhi-weds-shubham.firebaseapp.com` | Groom's Family |
+   | `ORG40023` | `organizer@samriddhi-weds-shubham.firebaseapp.com` | Organizer |
+
+   Do not create other wedding users. Anyone with a category's shared password can sign in as that category; anyone with the organizer password has organizer access. Password resets must be performed by an administrator in Firebase Console, followed by updating the local DPAPI file if credentials are rotated.
+3. Firestore rules from `firestore.rules` are published. Bride's Family can read and write only the bride group; Groom's Family can read and write only the groom group; Organizer can read and write both. Other accounts and collections are denied.
+4. `window.WEDDING_AUTH_READY` in `firebase-config.js` is enabled only after provisioning these accounts and rules.
+5. Never put passwords in `firebase-config.js`, source control, or Vercel client-side environment variables.
+
+The registered Web app config is public. If that Web app is re-registered, replace it in `firebase-config.js` with the public config from Firebase Console:
 
    ```js
    window.WEDDING_FIREBASE_CONFIG = {
@@ -49,55 +61,9 @@ The existing Firebase project is `samriddhi-weds-shubham`; its Web app is regist
    };
    ```
 
-   This browser config is public; never put passwords, role phone lists, or server secrets in it.
-4. Install Firebase CLI, sign in, and select your project from the repository root:
+   This browser config is public; never put passwords or other secrets in it.
 
-   ```powershell
-   npm install --global firebase-tools
-   firebase login
-   firebase use --add
-   cd functions
-   npm install
-   cd ..
-   ```
-
-5. Create a private E.164 phone-to-role map and enter it only when prompted by Firebase Secret Manager. Each invited phone number maps to exactly one `bride`, `groom`, or `organizer` role:
-
-   ```powershell
-   firebase functions:secrets:set WEDDING_PHONE_ROLES
-   ```
-
-   Example shape (replace the placeholders; do not commit real phone numbers):
-
-   ```json
-   {"+91XXXXXXXXXX":"bride","+91YYYYYYYYYY":"groom","+91ZZZZZZZZZZ":"organizer"}
-   ```
-
-6. Generate scrypt password hashes in an interactive terminal. The script masks passwords and prints only the resulting credential hashes; keep the output private:
-
-   ```powershell
-   node functions/create-role-credentials.js
-   firebase functions:secrets:set WEDDING_ROLE_CREDENTIALS
-   ```
-
-   Paste the generated JSON into the Firebase CLI prompt. Choose a different username and a strong 12+ character password for each role.
-7. Generate and store the private key used to hash phone numbers:
-
-   ```powershell
-   node -p "require('crypto').randomBytes(32).toString('hex')"
-   firebase functions:secrets:set WEDDING_PHONE_HASH_KEY
-   ```
-
-   Paste the generated value at the Firebase CLI prompt. Never add it to source control.
-8. Deploy the rules and callable functions:
-
-   ```powershell
-   firebase deploy --only firestore:rules,functions
-   ```
-
-9. After the rules and functions are successfully deployed and verified, set `window.WEDDING_AUTH_READY = true` in `firebase-config.js`, then commit and push the change to `main` to enable sign-in. Do not push any phone-role map, shared passwords, or hash key.
-
-The phone-role map is authoritative on first sign-in and the assigned role is stored against a keyed hash of the verified phone number. A phone cannot select another role by changing the shared credentials later. Cloud Functions deployment may require a billing-enabled Firebase plan. Billing is currently disabled; do not enable it without explicit approval.
+Phone OTP is not part of this free-tier setup: Firebase lists phone sign-in as unavailable on Spark and bills SMS on Blaze. The app uses category username/password accounts instead. No Firebase billing upgrade or Cloud Functions deployment is needed for this design.
 
 ## Original Python expense tracker
 

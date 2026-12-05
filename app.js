@@ -32,7 +32,6 @@ let boardPosition = 1;
 let activeLudoPlayer = 0;
 const ludoProgress = [0, 0, 0, 0];
 let activeChatGroup = null;
-let activeThreadId = null;
 let activeChatUnsubscribe = null;
 let activeChatTitle = "";
 const ludoPlayers = ["Guest 1", "Guest 2", "Guest 3", "Guest 4"];
@@ -132,7 +131,7 @@ document.addEventListener("wedding-authenticated", event => {
   document.body.classList.toggle("is-organiser", isOrganiser);
   $("#session-badge").innerHTML = `✧ <span>${role === "organizer" ? "Organizer" : role === "bride" ? "Bride's family" : "Groom's family"}</span>`;
   $("#profile-button").querySelector("strong").textContent = displayName;
-  $("#profile-button").querySelector("small").textContent = `${role === "organizer" ? "Organizer" : "Verified family member"} · Phone verified`;
+  $("#profile-button").querySelector("small").textContent = "Shared category account";
   configureChatNavigation(role);
 });
 
@@ -444,15 +443,13 @@ function configureChatNavigation(role) {
   const channelButtons = channels.map(channel => `<button class="group-item" data-chat="${channel.id}"><span class="group-dot ${channel.id === "bride" ? "dot-rose" : "dot-sage"}"></span> ${channel.title}</button>`).join("");
   $("#group-list").innerHTML = channelButtons;
   $("#chat-groups").innerHTML = channels.map(channel => `<button class="chat-group" data-chat="${channel.id}">${channel.title}</button>`).join("");
-  $("#chat-head-note").textContent = "Organizers can review messages for moderation.";
+  $("#chat-head-note").textContent = "Messages use category names. Organizers can review both family chats.";
   $("#chat-panel").setAttribute("aria-label", "Family and organizer chat");
   activeChatGroup = role === "organizer" ? "bride" : role;
-  activeThreadId = null;
   activeChatTitle = activeChatGroup === "bride" ? "Bride's family" : "Groom's family";
   $("#chat-title").textContent = activeChatTitle;
   $("#chat-panel").classList.remove("open");
   bindGroupButtons();
-  refreshDirectThreads(role);
 }
 
 function bindGroupButtons() {
@@ -464,31 +461,12 @@ function bindGroupButtons() {
   }));
 }
 
-async function refreshDirectThreads(role = WeddingAuth.role) {
-  try {
-    const result = await WeddingAuth.listDirectThreads();
-    $$(".direct-thread-item", $("#group-list")).forEach(button => button.remove());
-    const threadButtons = result.threads.map(thread =>
-      `<button class="group-item direct-thread-item" data-thread="${thread.id}" data-title="${escapeHTML(thread.title)}"><span class="group-dot dot-blue"></span> ${escapeHTML(thread.title)}</button>`
-    ).join("");
-    $("#group-list").insertAdjacentHTML("beforeend", threadButtons);
-    $$(".direct-thread-item", $("#group-list")).forEach(button => button.addEventListener("click", () => {
-      openDirectChat(button.dataset.thread, button.dataset.title);
-    }));
-    if (role === "organizer" && result.threads.length) {
-      $("#chat-head-note").textContent = "Organizer moderation view · messages are visible to organizers.";
-    }
-  } catch (error) {
-    toast(`Chats could not be loaded: ${error.message}`, true);
-  }
-}
-
 function renderChatMessages(snapshot) {
   const messages = snapshot.docs.map(document => document.data());
   $("#chat-messages").replaceChildren();
   const dateLabel = document.createElement("div");
   dateLabel.className = "chat-date";
-  dateLabel.textContent = activeThreadId ? "PRIVATE FAMILY CONVERSATION" : `${activeChatTitle.toUpperCase()} · YOUR PEOPLE`;
+  dateLabel.textContent = `${activeChatTitle.toUpperCase()} · CATEGORY CHAT`;
   $("#chat-messages").append(dateLabel);
   messages.forEach(appendMessageToChat);
   $("#chat-messages").scrollTop = $("#chat-messages").scrollHeight;
@@ -509,26 +487,12 @@ function listenToChatMessages(reference) {
 function openChat(channel, title) {
   if (!WeddingAuth.role) return toast("Sign in to open family chat.", true);
   activeChatGroup = channel;
-  activeThreadId = null;
   activeChatTitle = title || (channel === "bride" ? "Bride's family" : channel === "groom" ? "Groom's family" : "Family chat");
   $("#chat-panel").classList.add("open");
   $("#chat-panel").setAttribute("aria-expanded", "true");
   $("#chat-title").textContent = activeChatTitle;
   $$(".chat-group", $("#chat-groups")).forEach(button => button.classList.toggle("active", button.dataset.chat === channel));
   listenToChatMessages(WeddingAuth.db.collection("chats").doc(channel).collection("messages"));
-  $("#chat-input").focus();
-}
-
-function openDirectChat(threadId, title) {
-  if (!WeddingAuth.role) return toast("Sign in to open family chat.", true);
-  activeChatGroup = null;
-  activeThreadId = threadId;
-  activeChatTitle = title;
-  $("#chat-panel").classList.add("open");
-  $("#chat-panel").setAttribute("aria-expanded", "true");
-  $("#chat-title").textContent = title;
-  $$(".chat-group", $("#chat-groups")).forEach(button => button.classList.remove("active"));
-  listenToChatMessages(WeddingAuth.db.collection("directThreads").doc(threadId).collection("messages"));
   $("#chat-input").focus();
 }
 
@@ -567,30 +531,6 @@ async function sendToGroup(channel, text) {
   });
 }
 
-async function openNewDM() {
-  try {
-    const result = await WeddingAuth.listChatMembers();
-    const contacts = result.members.filter(member => member.uid !== WeddingAuth.user.uid);
-    if (!contacts.length) return toast("No matching family members or organizers are available to message yet.");
-    openDialog("A PRIVATE FAMILY CHAT", `<h2 class="dialog-title">Send a little note</h2><p class="dialog-copy">You can message an organizer or someone in your own family. Organizers can review messages for moderation.</p><form class="dialog-form" id="new-dm-form"><label>Choose a person<select name="target" required>${contacts.map(member => `<option value="${escapeHTML(member.uid)}">${escapeHTML(member.displayName)} · ${member.role === "organizer" ? "Organizer" : member.role === "bride" ? "Bride's family" : "Groom's family"}</option>`).join("")}</select></label><button class="solid-button" type="submit">Open conversation <span>→</span></button></form>`);
-    $("#new-dm-form").addEventListener("submit", async event => {
-      event.preventDefault();
-      const targetUid = new FormData(event.currentTarget).get("target");
-      try {
-        const { id } = await WeddingAuth.createDirectThread(targetUid);
-        const contact = contacts.find(member => member.uid === targetUid);
-        $("#app-dialog").close();
-        await refreshDirectThreads();
-        openDirectChat(id, contact?.displayName || "Family conversation");
-      } catch (error) {
-        toast(`The conversation couldn't be opened: ${error.message}`, true);
-      }
-    });
-  } catch (error) {
-    toast(`Contacts could not be loaded: ${error.message}`, true);
-  }
-}
-
 $("#chat-fab").addEventListener("click", () => {
   if ($("#chat-panel").classList.contains("open")) {
     $("#chat-panel").classList.remove("open");
@@ -606,19 +546,16 @@ $("#chat-close").addEventListener("click", () => {
   if (activeChatUnsubscribe) activeChatUnsubscribe();
   activeChatUnsubscribe = null;
 });
-$("#new-dm").addEventListener("click", openNewDM);
 $("#chat-form").addEventListener("submit", async event => {
   event.preventDefault();
   const input = $("#chat-input");
   const text = input.value.trim();
   if (!text) return;
-  if (!WeddingAuth.role || (!activeChatGroup && !activeThreadId)) {
-    return toast("Open a family group or direct conversation first.", true);
+  if (!WeddingAuth.role || !activeChatGroup) {
+    return toast("Open a family group chat first.", true);
   }
   try {
-    const messages = activeThreadId
-      ? WeddingAuth.db.collection("directThreads").doc(activeThreadId).collection("messages")
-      : WeddingAuth.db.collection("chats").doc(activeChatGroup).collection("messages");
+    const messages = WeddingAuth.db.collection("chats").doc(activeChatGroup).collection("messages");
     await messages.add({
       senderUid: WeddingAuth.user.uid,
       senderName: WeddingAuth.displayName,
@@ -643,7 +580,10 @@ function openCallSetup(type) {
 }
 $("#voice-call").addEventListener("click", () => openCallSetup("voice"));
 $("#video-call").addEventListener("click", () => openCallSetup("video"));
-$("#crew-help").addEventListener("click", openNewDM);
+$("#crew-help").addEventListener("click", () => {
+  const role = WeddingAuth.role;
+  openChat(role === "organizer" ? "bride" : role, role === "groom" ? "Groom's family" : "Bride's family");
+});
 $("#profile-button").addEventListener("click", () => toast("Guest profile · Wedding guest"));
 
 document.addEventListener("wedding-signed-out", () => {
@@ -654,7 +594,7 @@ document.addEventListener("wedding-signed-out", () => {
   $("#group-list").replaceChildren();
   $("#chat-groups").replaceChildren();
   activeChatGroup = null;
-  activeThreadId = null;
+  activeChatGroup = null;
 });
 
 $("#mission-object").textContent = ["🌼", "🪔", "🥁", "🪭"][Math.floor(Math.random() * 4)];

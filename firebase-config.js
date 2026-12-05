@@ -8,4 +8,4 @@ window.WEDDING_FIREBASE_CONFIG = {
   measurementId: "G-9D4TY5C265"
 };
 
-window.WEDDING_AUTH_READY = false;
+window.WEDDING_AUTH_READY = true;
