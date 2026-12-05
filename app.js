@@ -31,7 +31,10 @@ let puzzleSolved = false;
 let boardPosition = 1;
 let activeLudoPlayer = 0;
 const ludoProgress = [0, 0, 0, 0];
-let activeChatGroup = "Everyone";
+let activeChatGroup = null;
+let activeThreadId = null;
+let activeChatUnsubscribe = null;
+let activeChatTitle = "";
 const ludoPlayers = ["Guest 1", "Guest 2", "Guest 3", "Guest 4"];
 const ludoColors = ["red", "green", "yellow", "blue"];
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -123,30 +126,32 @@ $("#full-schedule").addEventListener("click", () => {
 $("#dialog-close").addEventListener("click", () => $("#app-dialog").close());
 $("#app-dialog").addEventListener("click", event => { if (event.target === $("#app-dialog")) $("#app-dialog").close(); });
 
-$("#role-toggle").addEventListener("click", () => {
-  isOrganiser = !isOrganiser;
+document.addEventListener("wedding-authenticated", event => {
+  const { role, displayName } = event.detail;
+  isOrganiser = role === "organizer";
   document.body.classList.toggle("is-organiser", isOrganiser);
-  $("#role-toggle").classList.toggle("organiser-active", isOrganiser);
-  $("#role-toggle").innerHTML = isOrganiser ? "✧ <span>Organiser view</span>" : "♡ <span>Guest view</span>";
-  toast(isOrganiser ? "Organiser demo view on — announcements, story, puzzle, and calls are unlocked." : "Back to guest view.");
+  $("#session-badge").innerHTML = `✧ <span>${role === "organizer" ? "Organizer" : role === "bride" ? "Bride's family" : "Groom's family"}</span>`;
+  $("#profile-button").querySelector("strong").textContent = displayName;
+  $("#profile-button").querySelector("small").textContent = `${role === "organizer" ? "Organizer" : "Verified family member"} · Phone verified`;
+  configureChatNavigation(role);
 });
 
 $("#announcement-button").addEventListener("click", () => {
   if (!isOrganiser) return toast("Organiser access is required to send announcements.", true);
-  openDialog("A NOTE TO YOUR GUESTS", `<h2 class="dialog-title">Send a little update</h2><p class="dialog-copy">Share a helpful announcement with a guest group. It will appear in this demo's group chat.</p><form class="dialog-form" id="announcement-form"><label>Send to<select name="audience"><option>Everyone</option><option>Bride's side</option><option>Groom's side</option><option>College crew</option></select></label><label>Your update<textarea name="message" maxlength="240" required placeholder="e.g. The sangeet starts in 30 minutes — see you at The Empire Resort!"></textarea></label><button class="solid-button" type="submit">Send announcement <span>→</span></button></form><p class="authority-note">Demo only: real announcements need verified organiser permissions and push delivery.</p>`);
+  openDialog("A NOTE TO YOUR GUESTS", `<h2 class="dialog-title">Send a little update</h2><p class="dialog-copy">Announcements are posted to a family chat. Guests are informed that organizers can review chat messages.</p><form class="dialog-form" id="announcement-form"><label>Send to<select name="audience"><option value="bride">Bride's family</option><option value="groom">Groom's family</option><option value="both">Both families</option></select></label><label>Your update<textarea name="message" maxlength="1000" required placeholder="e.g. The sangeet starts in 30 minutes — see you at The Empire Resort!"></textarea></label><button class="solid-button" type="submit">Send announcement <span>→</span></button></form><p class="authority-note">Organizers can review all family-group messages for moderation.</p>`);
   $("#announcement-form").addEventListener("submit", event => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const message = String(form.get("message") || "").trim();
-    const audience = String(form.get("audience") || "Everyone");
+    const audience = String(form.get("audience") || "bride");
     if (!message) return toast("Write a message before sending.", true);
-    const updates = JSON.parse(localStorage.getItem("weddingAnnouncements") || "[]");
-    updates.push({ audience, message, at: Date.now() });
-    localStorage.setItem("weddingAnnouncements", JSON.stringify(updates));
-    $("#app-dialog").close();
-    openChat(audience);
-    appendMessage(`Wedding crew · announcement`, message, "now", audience);
-    toast(`Announcement sent to ${audience}.`);
+    const channels = audience === "both" ? ["bride", "groom"] : [audience];
+    Promise.all(channels.map(channel => sendToGroup(channel, message)))
+      .then(() => {
+        $("#app-dialog").close();
+        toast(`Announcement sent to ${audience === "both" ? "both families" : `${audience}'s family`}.`);
+      })
+      .catch(error => toast(`The announcement couldn't be sent: ${error.message}`, true));
   });
 });
 
@@ -432,88 +437,203 @@ $("#open-story").addEventListener("click", () => {
   openDialog("A NOTE FROM SAMRIDDHI & SHUBHAM", `<h2 class="dialog-title">A new chapter begins</h2><p class="dialog-copy">${escapeHTML(note)}</p><p class="dialog-copy">Thank you for being part of our celebration. We can't wait to make these memories together.</p><div class="signature">With love, <span>Samriddhi & Shubham ♡</span></div>`);
 });
 
-$$(".group-item").forEach(button => button.addEventListener("click", () => { openChat(button.dataset.group); }));
-
-const initialChatMarkup = $("#chat-messages").innerHTML;
-function getChatHistory() {
-  try { return JSON.parse(localStorage.getItem("weddingChatHistory") || "{}"); }
-  catch { return {}; }
+function configureChatNavigation(role) {
+  const channels = role === "organizer"
+    ? [{ id: "bride", title: "Bride's family" }, { id: "groom", title: "Groom's family" }]
+    : [{ id: role, title: role === "bride" ? "Bride's family" : "Groom's family" }];
+  const channelButtons = channels.map(channel => `<button class="group-item" data-chat="${channel.id}"><span class="group-dot ${channel.id === "bride" ? "dot-rose" : "dot-sage"}"></span> ${channel.title}</button>`).join("");
+  $("#group-list").innerHTML = channelButtons;
+  $("#chat-groups").innerHTML = channels.map(channel => `<button class="chat-group" data-chat="${channel.id}">${channel.title}</button>`).join("");
+  $("#chat-head-note").textContent = "Organizers can review messages for moderation.";
+  $("#chat-panel").setAttribute("aria-label", "Family and organizer chat");
+  activeChatGroup = role === "organizer" ? "bride" : role;
+  activeThreadId = null;
+  activeChatTitle = activeChatGroup === "bride" ? "Bride's family" : "Groom's family";
+  $("#chat-title").textContent = activeChatTitle;
+  $("#chat-panel").classList.remove("open");
+  bindGroupButtons();
+  refreshDirectThreads(role);
 }
 
-function appendMessage(sender, text, time = "now", group = activeChatGroup) {
-  const allMessages = getChatHistory();
-  allMessages[group] = allMessages[group] || [];
-  allMessages[group].push({ sender, text, time, own: sender === "You" });
-  localStorage.setItem("weddingChatHistory", JSON.stringify(allMessages));
-  if (group !== activeChatGroup) return;
-  const message = document.createElement("div");
-  message.className = `message${sender === "You" ? " own-message" : ""}`;
-  const body = document.createElement("div");
-  const byline = document.createElement("small");
-  byline.textContent = sender;
-  const bubble = document.createElement("p");
-  bubble.textContent = text;
-  const timestamp = document.createElement("time");
-  timestamp.textContent = time === "now" ? "Now" : time;
-  body.append(byline, bubble, timestamp);
-  if (sender !== "You") {
-    const avatar = document.createElement("span");
-    avatar.className = "mini-avatar avatar-green";
-    avatar.textContent = sender.startsWith("Wedding crew") ? "✧" : sender.split(" ").map(part => part[0]).join("").slice(0, 2).toUpperCase();
-    message.append(avatar);
+function bindGroupButtons() {
+  $$(".group-item", $("#group-list")).forEach(button => button.addEventListener("click", () => {
+    openChat(button.dataset.chat, button.textContent.trim());
+  }));
+  $$(".chat-group", $("#chat-groups")).forEach(button => button.addEventListener("click", () => {
+    openChat(button.dataset.chat, button.textContent.trim());
+  }));
+}
+
+async function refreshDirectThreads(role = WeddingAuth.role) {
+  try {
+    const result = await WeddingAuth.listDirectThreads();
+    $$(".direct-thread-item", $("#group-list")).forEach(button => button.remove());
+    const threadButtons = result.threads.map(thread =>
+      `<button class="group-item direct-thread-item" data-thread="${thread.id}" data-title="${escapeHTML(thread.title)}"><span class="group-dot dot-blue"></span> ${escapeHTML(thread.title)}</button>`
+    ).join("");
+    $("#group-list").insertAdjacentHTML("beforeend", threadButtons);
+    $$(".direct-thread-item", $("#group-list")).forEach(button => button.addEventListener("click", () => {
+      openDirectChat(button.dataset.thread, button.dataset.title);
+    }));
+    if (role === "organizer" && result.threads.length) {
+      $("#chat-head-note").textContent = "Organizer moderation view · messages are visible to organizers.";
+    }
+  } catch (error) {
+    toast(`Chats could not be loaded: ${error.message}`, true);
   }
-  message.append(body);
-  $("#chat-messages").append(message);
+}
+
+function renderChatMessages(snapshot) {
+  const messages = snapshot.docs.map(document => document.data());
+  $("#chat-messages").replaceChildren();
+  const dateLabel = document.createElement("div");
+  dateLabel.className = "chat-date";
+  dateLabel.textContent = activeThreadId ? "PRIVATE FAMILY CONVERSATION" : `${activeChatTitle.toUpperCase()} · YOUR PEOPLE`;
+  $("#chat-messages").append(dateLabel);
+  messages.forEach(appendMessageToChat);
   $("#chat-messages").scrollTop = $("#chat-messages").scrollHeight;
 }
 
-function openChat(group = "Everyone") {
-  activeChatGroup = group;
+function listenToChatMessages(reference) {
+  if (activeChatUnsubscribe) activeChatUnsubscribe();
+  $("#chat-messages").innerHTML = `<div class="chat-date">Loading your conversation…</div>`;
+  activeChatUnsubscribe = reference.orderBy("createdAt", "asc").limitToLast(100).onSnapshot(
+    renderChatMessages,
+    error => {
+      $("#chat-messages").innerHTML = `<div class="chat-date">This conversation is unavailable.</div>`;
+      toast(`Chat access failed: ${error.message}`, true);
+    }
+  );
+}
+
+function openChat(channel, title) {
+  if (!WeddingAuth.role) return toast("Sign in to open family chat.", true);
+  activeChatGroup = channel;
+  activeThreadId = null;
+  activeChatTitle = title || (channel === "bride" ? "Bride's family" : channel === "groom" ? "Groom's family" : "Family chat");
   $("#chat-panel").classList.add("open");
   $("#chat-panel").setAttribute("aria-expanded", "true");
-  $$(".chat-group").forEach(button => button.classList.toggle("active", button.dataset.chat === group));
-  $("#chat-title").textContent = group === "Everyone" ? "The wedding crew" : group;
-  const messages = getChatHistory()[group] || [];
-  $("#chat-messages").innerHTML = group === "Everyone" ? initialChatMarkup : `<div class="chat-date">${escapeHTML(group.toUpperCase())} · YOUR PEOPLE</div>`;
-  messages.forEach(message => appendMessageToChat(message));
+  $("#chat-title").textContent = activeChatTitle;
+  $$(".chat-group", $("#chat-groups")).forEach(button => button.classList.toggle("active", button.dataset.chat === channel));
+  listenToChatMessages(WeddingAuth.db.collection("chats").doc(channel).collection("messages"));
+  $("#chat-input").focus();
+}
+
+function openDirectChat(threadId, title) {
+  if (!WeddingAuth.role) return toast("Sign in to open family chat.", true);
+  activeChatGroup = null;
+  activeThreadId = threadId;
+  activeChatTitle = title;
+  $("#chat-panel").classList.add("open");
+  $("#chat-panel").setAttribute("aria-expanded", "true");
+  $("#chat-title").textContent = title;
+  $$(".chat-group", $("#chat-groups")).forEach(button => button.classList.remove("active"));
+  listenToChatMessages(WeddingAuth.db.collection("directThreads").doc(threadId).collection("messages"));
   $("#chat-input").focus();
 }
 
 function appendMessageToChat(message) {
   const container = document.createElement("div");
-  container.className = `message${message.own ? " own-message" : ""}`;
+  container.className = `message${message.senderUid === WeddingAuth.user.uid ? " own-message" : ""}`;
   const body = document.createElement("div");
   const byline = document.createElement("small");
-  byline.textContent = message.sender;
+  byline.textContent = message.senderName || "Wedding guest";
   const bubble = document.createElement("p");
   bubble.textContent = message.text;
   const time = document.createElement("time");
-  time.textContent = message.time === "now" ? "Now" : message.time;
+  time.textContent = message.createdAt?.toDate
+    ? message.createdAt.toDate().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : "Sending…";
   body.append(byline, bubble, time);
-  if (!message.own) {
+  if (message.senderUid !== WeddingAuth.user.uid) {
     const avatar = document.createElement("span");
     avatar.className = "mini-avatar avatar-green";
-    avatar.textContent = "✧";
+    avatar.textContent = (message.senderName || "G").split(" ").map(part => part[0]).join("").slice(0, 2).toUpperCase();
     container.append(avatar);
   }
   container.append(body);
   $("#chat-messages").append(container);
 }
-$("#chat-fab").addEventListener("click", () => $("#chat-panel").classList.contains("open") ? $("#chat-panel").classList.remove("open") : openChat());
-$("#chat-close").addEventListener("click", () => $("#chat-panel").classList.remove("open"));
-$$(".chat-group").forEach(button => button.addEventListener("click", () => openChat(button.dataset.chat)));
-$("#chat-form").addEventListener("submit", event => {
+
+async function sendToGroup(channel, text) {
+  if (!isOrganiser || !["bride", "groom"].includes(channel)) {
+    throw new Error("Only organizers can send announcements to family chats.");
+  }
+  await WeddingAuth.db.collection("chats").doc(channel).collection("messages").add({
+    senderUid: WeddingAuth.user.uid,
+    senderName: WeddingAuth.displayName,
+    text,
+    createdAt: window.firebase.firestore.FieldValue.serverTimestamp()
+  });
+}
+
+async function openNewDM() {
+  try {
+    const result = await WeddingAuth.listChatMembers();
+    const contacts = result.members.filter(member => member.uid !== WeddingAuth.user.uid);
+    if (!contacts.length) return toast("No matching family members or organizers are available to message yet.");
+    openDialog("A PRIVATE FAMILY CHAT", `<h2 class="dialog-title">Send a little note</h2><p class="dialog-copy">You can message an organizer or someone in your own family. Organizers can review messages for moderation.</p><form class="dialog-form" id="new-dm-form"><label>Choose a person<select name="target" required>${contacts.map(member => `<option value="${escapeHTML(member.uid)}">${escapeHTML(member.displayName)} · ${member.role === "organizer" ? "Organizer" : member.role === "bride" ? "Bride's family" : "Groom's family"}</option>`).join("")}</select></label><button class="solid-button" type="submit">Open conversation <span>→</span></button></form>`);
+    $("#new-dm-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const targetUid = new FormData(event.currentTarget).get("target");
+      try {
+        const { id } = await WeddingAuth.createDirectThread(targetUid);
+        const contact = contacts.find(member => member.uid === targetUid);
+        $("#app-dialog").close();
+        await refreshDirectThreads();
+        openDirectChat(id, contact?.displayName || "Family conversation");
+      } catch (error) {
+        toast(`The conversation couldn't be opened: ${error.message}`, true);
+      }
+    });
+  } catch (error) {
+    toast(`Contacts could not be loaded: ${error.message}`, true);
+  }
+}
+
+$("#chat-fab").addEventListener("click", () => {
+  if ($("#chat-panel").classList.contains("open")) {
+    $("#chat-panel").classList.remove("open");
+    if (activeChatUnsubscribe) activeChatUnsubscribe();
+    activeChatUnsubscribe = null;
+    return;
+  }
+  const role = WeddingAuth.role;
+  openChat(role === "organizer" ? "bride" : role, role === "groom" ? "Groom's family" : "Bride's family");
+});
+$("#chat-close").addEventListener("click", () => {
+  $("#chat-panel").classList.remove("open");
+  if (activeChatUnsubscribe) activeChatUnsubscribe();
+  activeChatUnsubscribe = null;
+});
+$("#new-dm").addEventListener("click", openNewDM);
+$("#chat-form").addEventListener("submit", async event => {
   event.preventDefault();
   const input = $("#chat-input");
   const text = input.value.trim();
   if (!text) return;
-  appendMessage("You", text);
-  input.value = "";
+  if (!WeddingAuth.role || (!activeChatGroup && !activeThreadId)) {
+    return toast("Open a family group or direct conversation first.", true);
+  }
+  try {
+    const messages = activeThreadId
+      ? WeddingAuth.db.collection("directThreads").doc(activeThreadId).collection("messages")
+      : WeddingAuth.db.collection("chats").doc(activeChatGroup).collection("messages");
+    await messages.add({
+      senderUid: WeddingAuth.user.uid,
+      senderName: WeddingAuth.displayName,
+      text,
+      createdAt: window.firebase.firestore.FieldValue.serverTimestamp()
+    });
+    input.value = "";
+  } catch (error) {
+    toast(`Your message couldn't be sent: ${error.message}`, true);
+  }
 });
 function openCallSetup(type) {
-  if (!isOrganiser) return toast("Calls are reserved for the wedding crew. Switch to organiser view to manage calls.", true);
+  if (!isOrganiser) return toast("Calls are available to organizers only.", true);
   const kind = type === "video" ? "Video" : "Voice";
-  openDialog(`ORGANISER · ${kind.toUpperCase()} CALL`, `<h2 class="dialog-title">Bring your people together</h2><p class="dialog-copy">Choose one guest for a personal call, or bring a whole group in.</p><form class="dialog-form" id="call-form"><label>Who would you like to call?<select name="recipient"><option>Samriddhi Agrawal</option><option>Shubham Gupta</option><option>Everyone</option><option>Bride's side</option><option>Groom's side</option><option>College crew</option></select></label><button class="solid-button" type="submit">Start ${kind.toLowerCase()} call <span>→</span></button></form><p class="authority-note">Call UI preview only — connect a secure calling provider to stream voice or video.</p>`);
+  openDialog(`ORGANISER · ${kind.toUpperCase()} CALL`, `<h2 class="dialog-title">Bring your people together</h2><p class="dialog-copy">Choose one guest for a personal call, or bring a whole family group in.</p><form class="dialog-form" id="call-form"><label>Who would you like to call?<select name="recipient"><option>Samriddhi Agrawal</option><option>Shubham Gupta</option><option>Bride's family</option><option>Groom's family</option></select></label><button class="solid-button" type="submit">Start ${kind.toLowerCase()} call <span>→</span></button></form><p class="authority-note">Call UI preview only — connect a secure calling provider to stream voice or video.</p>`);
   $("#call-form").addEventListener("submit", event => {
     event.preventDefault();
     const recipient = new FormData(event.currentTarget).get("recipient");
@@ -523,8 +643,19 @@ function openCallSetup(type) {
 }
 $("#voice-call").addEventListener("click", () => openCallSetup("voice"));
 $("#video-call").addEventListener("click", () => openCallSetup("video"));
-$("#crew-help").addEventListener("click", () => openChat());
+$("#crew-help").addEventListener("click", openNewDM);
 $("#profile-button").addEventListener("click", () => toast("Guest profile · Wedding guest"));
+
+document.addEventListener("wedding-signed-out", () => {
+  document.body.classList.remove("is-organiser");
+  $("#chat-panel").classList.remove("open");
+  if (activeChatUnsubscribe) activeChatUnsubscribe();
+  activeChatUnsubscribe = null;
+  $("#group-list").replaceChildren();
+  $("#chat-groups").replaceChildren();
+  activeChatGroup = null;
+  activeThreadId = null;
+});
 
 $("#mission-object").textContent = ["🌼", "🪔", "🥁", "🪭"][Math.floor(Math.random() * 4)];
 const missionNames = { "🌼": "a marigold flower", "🪔": "a diya", "🥁": "a dhol", "🪭": "a hand fan" };

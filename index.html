@@ -12,7 +12,41 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="app-shell">
+  <section class="auth-gate" id="auth-gate" aria-labelledby="auth-title">
+    <div class="auth-card">
+      <a class="brand auth-brand" href="#" aria-label="The Wedding Edit">
+        <span class="brand-mark">s<span>&</span>s</span>
+        <span class="brand-copy">THE WEDDING<br>EDIT</span>
+      </a>
+      <p class="eyebrow muted-eyebrow">SAMRIDDHI & SHUBHAM · GWALIOR</p>
+      <h1 id="auth-title">Welcome to the celebration.</h1>
+      <p class="auth-copy">Phone sign-in will open after the secure guest-access service is ready. You can explore the event preview in the meantime.</p>
+      <form class="auth-form" id="phone-form">
+        <label for="phone-number">Phone number, including country code</label>
+        <input id="phone-number" name="phone" type="tel" autocomplete="tel" placeholder="+91 98765 43210" required>
+        <button class="solid-button" id="send-code" type="submit">Send one-time code <span>→</span></button>
+      </form>
+      <form class="auth-form" id="code-form" hidden>
+        <label for="phone-code">One-time code</label>
+        <input id="phone-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+        <button class="solid-button" type="submit">Verify phone <span>→</span></button>
+      </form>
+      <form class="auth-form" id="role-credentials-form" hidden>
+        <label for="role-username">Your family or organizer username</label>
+        <input id="role-username" name="username" autocomplete="username" required>
+        <label for="role-password">Shared role password</label>
+        <input id="role-password" name="password" type="password" autocomplete="current-password" required>
+        <button class="solid-button" type="submit">Continue to the wedding <span>→</span></button>
+      </form>
+      <div id="recaptcha-container"></div>
+      <p class="auth-status" id="auth-status" role="status" aria-live="polite">Connect to the wedding sign-in service to continue.</p>
+      <button class="outline-button preview-button" id="preview-button" type="button" hidden>Explore the guest preview <span>→</span></button>
+      <p class="auth-disclosure">Privacy notice: organizers can review guest chat messages for moderation. Family members can chat only with organizers, their own family group, and members of their own family. There is no Everyone chat or cross-family chat.</p>
+      <button class="text-button auth-retry" id="restart-login" type="button" hidden>Use a different phone number</button>
+    </div>
+  </section>
+
+  <div class="app-shell" id="app-shell" hidden>
     <aside class="sidebar">
       <a class="brand" href="#" aria-label="The Wedding Edit home">
         <span class="brand-mark">s<span>&</span>s</span>
@@ -27,12 +61,7 @@
         <a class="nav-link" href="#story"><span class="nav-icon">♡</span> Their story</a>
       </nav>
       <div class="side-label group-label">YOUR PEOPLE</div>
-      <div class="group-list">
-        <button class="group-item" data-group="Everyone"><span class="group-dot dot-gold"></span> Everyone <span>48</span></button>
-        <button class="group-item" data-group="Bride's side"><span class="group-dot dot-rose"></span> Bride's side <span>21</span></button>
-        <button class="group-item" data-group="Groom's side"><span class="group-dot dot-sage"></span> Groom's side <span>19</span></button>
-        <button class="group-item" data-group="College crew"><span class="group-dot dot-blue"></span> College crew <span>8</span></button>
-      </div>
+      <div class="group-list" id="group-list"></div>
       <div class="sidebar-bottom">
         <div class="help-card"><span class="help-sparkle">✳</span><strong>Need a little help?</strong><p>Your wedding crew is just a message away.</p><button class="text-button" id="crew-help">Message the crew <span>→</span></button></div>
         <button class="profile-button" id="profile-button"><span class="avatar guest-avatar">G</span><span class="profile-copy"><strong>Wedding guest</strong><small>Guest · Family</small></span><span class="profile-more">···</span></button>
@@ -45,11 +74,13 @@
         <div class="breadcrumb">SAMRIDDHI & SHUBHAM <span>/</span> <b>THE WEDDING EDIT</b></div>
         <div class="top-actions">
           <button class="icon-button notification-button" id="notification-button" aria-label="Notifications">♧<i></i></button>
-          <button class="organiser-button" id="role-toggle">♡ <span>Guest view</span></button>
+          <span class="organiser-button" id="session-badge">♡ <span>Wedding guest</span></span>
+          <button class="outline-button" id="signout-button" type="button">Sign out</button>
         </div>
       </header>
       <nav class="mobile-nav" aria-label="Wedding sections"><a href="#home">Welcome</a><a href="#schedule">Itinerary</a><a href="#memories">Camera roll</a><a href="#games">Games</a><a href="#story">Their story</a></nav>
-      <div class="organiser-tools" id="organiser-tools"><span>✧ &nbsp; ORGANISER TOOLS</span><button id="announcement-button">Send an announcement <b>↗</b></button><button id="edit-puzzle-button">Edit the love story quiz <b>↗</b></button><button id="edit-story-button">Update the couple's story <b>↗</b></button><small>Demo organiser view · real apps should verify organiser access on a server</small></div>
+      <div class="preview-notice" role="status">Guest preview only · Phone sign-in, chat, shared check-in, and cloud photo features are not active yet.</div>
+      <div class="organiser-tools" id="organiser-tools"><span>✧ &nbsp; ORGANISER TOOLS</span><button id="announcement-button">Send an announcement <b>↗</b></button><button id="edit-puzzle-button">Edit the love story quiz <b>↗</b></button><button id="edit-story-button">Update the couple's story <b>↗</b></button><small>Organizer access is role-verified. Guests are informed that organizers can review chat messages.</small></div>
 
       <section class="hero">
         <div class="hero-image"></div>
@@ -119,13 +150,19 @@
 
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
   <dialog class="app-dialog" id="app-dialog"><div class="dialog-head"><span class="dialog-kicker" id="dialog-kicker">A LITTLE NOTE</span><button class="dialog-close" id="dialog-close" aria-label="Close">×</button></div><div id="dialog-body"></div></dialog>
-  <aside class="chat-panel" id="chat-panel" aria-label="Guest chat">
-    <div class="chat-head"><div><span class="chat-online"></span><strong id="chat-title">The wedding crew</strong><small>48 lovely people · 12 online</small></div><button id="chat-close" aria-label="Close chat">×</button></div>
-    <div class="chat-groups"><button class="chat-group active" data-chat="Everyone">Everyone</button><button class="chat-group" data-chat="Bride's side">Bride's side</button><button class="chat-group" data-chat="Groom's side">Groom's side</button><button class="chat-group" data-chat="College crew">College crew</button></div>
-    <div class="chat-messages" id="chat-messages"><div class="chat-date">TODAY · THE COUNTDOWN IS ON</div><div class="message"><span class="mini-avatar avatar-green">S&amp;S</span><div><small>Samriddhi & Shubham <i>· Couple</i></small><p>We can't wait to celebrate with all of you! 🥹</p><time>10:14 AM</time></div></div><div class="message own-message"><div><small>You <i>· just now</i></small><p>This is going to be so special 💛</p><time>10:19 AM</time></div></div><div class="message"><span class="mini-avatar avatar-amber">♡</span><div><small>A wedding guest <i>· Bride's side</i></small><p>Outfit check: are we going full sparkle for sangeet? ✨</p><time>10:22 AM</time></div></div></div>
+  <aside class="chat-panel" id="chat-panel" aria-label="Family and organizer chat">
+    <div class="chat-head"><div><span class="chat-online"></span><strong id="chat-title">Family chat</strong><small id="chat-head-note">Organizers can review messages for moderation.</small></div><button id="chat-close" aria-label="Close chat">×</button></div>
+    <div class="chat-groups" id="chat-groups"></div>
+    <div class="chat-messages" id="chat-messages"></div>
     <form class="chat-compose" id="chat-form"><input id="chat-input" placeholder="Send a little love…" autocomplete="off" aria-label="Message"><button aria-label="Send message" type="submit">↑</button></form>
-    <div class="call-controls"><span>♡ Stay close</span><button id="voice-call">☏ Voice</button><button id="video-call">▣ Video</button><span class="organiser-only">Organiser calls</span></div>
+    <div class="call-controls"><span>♡ Stay close</span><button id="new-dm" type="button">New family DM</button><button class="organiser-only" id="voice-call" type="button">☏ Voice</button><button class="organiser-only" id="video-call" type="button">▣ Video</button></div>
   </aside>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-functions-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="auth.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
