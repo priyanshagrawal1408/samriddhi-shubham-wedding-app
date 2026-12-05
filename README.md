@@ -35,7 +35,7 @@ The story and puzzle editor, check-in, games, camera previews, and reminder sett
 The existing Firebase project is `samriddhi-weds-shubham`; its Web app and Firestore database in `asia-south1` already exist. The app uses Firebase email/password sign-in and Firestore, so it does not need Firebase Cloud Functions or SMS-based phone sign-in. Usage remains subject to Firebase Spark and Vercel Hobby quotas. The initial Firebase setup is already complete:
 
 1. Firebase Authentication **Email/Password** is enabled; **Phone** sign-in is disabled.
-2. These three Firebase users have been provisioned. The passwords are individually generated (256-bit random), stored only in a local Windows DPAPI-protected file, and never committed. The email aliases are login identifiers only, not mailboxes:
+2. These three Firebase users have been provisioned. Their passwords are stored only in a local Windows DPAPI-protected file and are never committed. The email aliases are login identifiers only, not mailboxes:
 
    | Category username | Firebase account email | Chat label |
    | --- | --- | --- |
