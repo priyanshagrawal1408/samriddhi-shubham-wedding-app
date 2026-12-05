@@ -5,9 +5,9 @@ const venues = {
     maps: "https://www.google.com/maps/search/?api=1&query=26.1286138%2C78.2049134"
   },
   residence: {
-    name: "Private family residence",
-    address: "Address shared directly with invited guests only.",
-    maps: null
+    name: "Satyam Residence Tower",
+    address: "Block B, Flat No. 404, Satyam Residence Tower, New Collectorate Road, above Alkapuri, Madhuwan Enclave, Awadhpuri, Gwalior, Madhya Pradesh 474001",
+    maps: "https://www.google.com/maps/search/?api=1&query=Satyam+Residence+Tower%2C+Block+B%2C+Flat+No.+404%2C+New+Collectorate+Road%2C+above+Alkapuri%2C+Madhuwan+Enclave%2C+Awadhpuri%2C+Gwalior%2C+Madhya+Pradesh+474001"
   }
 };
 const events = [

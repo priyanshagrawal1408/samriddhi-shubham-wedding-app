@@ -16,7 +16,7 @@ Then visit `http://localhost:8000`.
 
 - Confirmed itinerary: Haldi, December 10 at 10:00 AM; Sangeet, December 10 at 7:00 PM; Mayra, December 11 at 8:00 AM; Wedding, December 11 at 8:00 PM (all IST).
 - Event details, dress codes, Google Maps links, and 1-hour, 30-minute, and 15-minute reminders for confirmed events.
-- Other ceremony dates and times remain marked “to be announced”; their private family-residence address is shared directly with invited guests only.
+- Other ceremony dates and times remain marked “to be announced”; their location is Satyam Residence Tower, Block B, Flat No. 404, Gwalior, with a Google Maps search link in the event details.
 - Arrival check-in with browser geolocation geofencing and a selfie selection.
 - Camera-roll photo capture, preview, and local download.
 - Group chats for all guests, the bride's side, the groom's side, and the college crew.
