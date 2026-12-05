@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8f5ef">
+  <meta name="description" content="Your little corner of Samriddhi and Shubham's Gwalior wedding celebrations.">
+  <title>Samriddhi & Shubham — The Wedding Edit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="The Wedding Edit home">
+        <span class="brand-mark">s<span>&</span>s</span>
+        <span class="brand-copy">THE WEDDING<br>EDIT</span>
+      </a>
+      <div class="side-label">YOUR CELEBRATION</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <a class="nav-link active" href="#home"><span class="nav-icon">⌂</span> The welcome</a>
+        <a class="nav-link" href="#schedule"><span class="nav-icon">◷</span> The itinerary <span class="nav-count">11</span></a>
+        <a class="nav-link" href="#memories"><span class="nav-icon">▧</span> The camera roll</a>
+        <a class="nav-link" href="#games"><span class="nav-icon">✳</span> The fun stuff</a>
+        <a class="nav-link" href="#story"><span class="nav-icon">♡</span> Their story</a>
+      </nav>
+      <div class="side-label group-label">YOUR PEOPLE</div>
+      <div class="group-list">
+        <button class="group-item" data-group="Everyone"><span class="group-dot dot-gold"></span> Everyone <span>48</span></button>
+        <button class="group-item" data-group="Bride's side"><span class="group-dot dot-rose"></span> Bride's side <span>21</span></button>
+        <button class="group-item" data-group="Groom's side"><span class="group-dot dot-sage"></span> Groom's side <span>19</span></button>
+        <button class="group-item" data-group="College crew"><span class="group-dot dot-blue"></span> College crew <span>8</span></button>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="help-card"><span class="help-sparkle">✳</span><strong>Need a little help?</strong><p>Your wedding crew is just a message away.</p><button class="text-button" id="crew-help">Message the crew <span>→</span></button></div>
+        <button class="profile-button" id="profile-button"><span class="avatar guest-avatar">G</span><span class="profile-copy"><strong>Wedding guest</strong><small>Guest · Family</small></span><span class="profile-more">···</span></button>
+      </div>
+    </aside>
+
+    <main class="main-content" id="home">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark">s<span>&</span>s</span><span class="brand-copy">THE WEDDING EDIT</span></div>
+        <div class="breadcrumb">SAMRIDDHI & SHUBHAM <span>/</span> <b>THE WEDDING EDIT</b></div>
+        <div class="top-actions">
+          <button class="icon-button notification-button" id="notification-button" aria-label="Notifications">♧<i></i></button>
+          <button class="organiser-button" id="role-toggle">♡ <span>Guest view</span></button>
+        </div>
+      </header>
+      <nav class="mobile-nav" aria-label="Wedding sections"><a href="#home">Welcome</a><a href="#schedule">Itinerary</a><a href="#memories">Camera roll</a><a href="#games">Games</a><a href="#story">Their story</a></nav>
+      <div class="organiser-tools" id="organiser-tools"><span>✧ &nbsp; ORGANISER TOOLS</span><button id="announcement-button">Send an announcement <b>↗</b></button><button id="edit-puzzle-button">Edit the love story quiz <b>↗</b></button><button id="edit-story-button">Update the couple's story <b>↗</b></button><small>Demo organiser view · real apps should verify organiser access on a server</small></div>
+
+      <section class="hero">
+        <div class="hero-image"></div>
+        <div class="hero-grain"></div>
+        <div class="hero-content">
+          <div class="eyebrow hero-eyebrow"><span></span> WITH LOVE, FROM THE FAMILIES</div>
+          <h1>Samriddhi &<br><em>Shubham's</em> big day.</h1>
+          <p>Two families, one joyful celebration. We're so glad you're here to make these Gwalior memories with us.</p>
+          <a class="hero-link" href="#schedule">Explore the celebrations <span>↓</span></a>
+        </div>
+        <div class="hero-caption">GWALIOR, MADHYA PRADESH <span>·</span> DECEMBER 10 — 11, 2026</div>
+        <div class="hero-seal"><span>THE</span><b>BIG<br>DAY</b><span>IS NEAR</span></div>
+      </section>
+
+      <div class="page-content">
+        <section class="welcome-row">
+          <div><p class="eyebrow muted-eyebrow">A LITTLE NOTE FOR YOU</p><h2>Namaste, dear guest <span class="wave">✳</span></h2><p class="welcome-copy">Two days of family, laughter, and a little bit of dancing. Here's everything you need to feel right at home.</p></div>
+          <div class="countdown-card"><span class="countdown-label">THE CELEBRATION BEGINS IN</span><div class="countdown" id="countdown"><div><b>005</b><small>DAYS</small></div><i>:</i><div><b>14</b><small>HRS</small></div><i>:</i><div><b>32</b><small>MIN</small></div></div><span class="countdown-foot">Thursday, December 10, 2026 <span>✦</span></span></div>
+        </section>
+
+        <section class="section-block schedule-section" id="schedule">
+          <div class="section-heading"><div><p class="eyebrow muted-eyebrow">MAKE YOURSELF AT HOME</p><h2>The celebrations</h2></div><button class="outline-button" id="full-schedule">Full itinerary <span>↗</span></button></div>
+          <div class="day-tabs" role="tablist" aria-label="Wedding days">
+            <button class="day-tab active" data-day="10">DAY 01 <b>Dec 10</b></button>
+            <button class="day-tab" data-day="11">DAY 02 <b>Dec 11</b></button>
+            <button class="day-tab" data-day="tba">MORE <b>To come</b></button>
+            <span class="day-note">GWALIOR · IST <span>✦</span></span>
+          </div>
+          <div class="event-list" id="event-list"></div>
+        </section>
+
+        <section class="arrival-banner">
+          <div class="arrival-flower">✿</div>
+          <div class="arrival-copy"><p class="eyebrow">WE'RE SO READY TO SEE YOU</p><h2>Made it to Gwalior?</h2><p>Let the families know you're here. One tap and we're saving you a warm welcome.</p></div>
+          <div class="arrival-action"><span id="arrival-status">A quick check-in keeps everyone in the loop.</span><button class="solid-button" id="checkin-button">I'm here <span>→</span></button></div>
+        </section>
+
+        <section class="section-block memories-section" id="memories">
+          <div class="section-heading"><div><p class="eyebrow muted-eyebrow">YOUR CAMERA, OUR COLLECTIVE HEART</p><h2>Little moments, forever</h2></div><button class="outline-button" id="download-photos">Download yours <span>↓</span></button></div>
+          <div class="memory-grid">
+            <div class="memory-intro"><div class="camera-icon">◎</div><h3>Pass the<br>good vibes.</h3><p>Snap a moment on your disposable camera and add it to your wedding roll. Download your favourite photos whenever you like.</p><button class="solid-button" id="camera-button">Take a photo <span>↗</span></button><input id="camera-input" type="file" accept="image/*" capture="environment" hidden><span class="film-note">PREVIEW PHOTOS LAST UNTIL YOU CLOSE THIS TAB · SHARED ALBUM NEEDS CLOUD STORAGE</span></div>
+            <div class="memory-photo photo-one"><span class="photo-tag">THE GANG, FINALLY TOGETHER</span></div>
+            <div class="memory-photo photo-two"><span class="photo-tag">A LITTLE PRE-WEDDING MAGIC</span></div>
+            <div class="memory-photo photo-three"><span class="photo-tag">GWALIOR LOOKS GOOD ON US</span></div>
+          </div>
+          <div class="uploaded-photos" id="uploaded-photos"></div>
+        </section>
+
+        <section class="section-block fun-section" id="games">
+          <div class="section-heading"><div><p class="eyebrow muted-eyebrow">FOR THE COMPETITIVE COUSINS</p><h2>The fun stuff</h2></div><span class="points-pill">✦ <b id="score">120</b> joy points</span></div>
+          <div class="fun-grid">
+            <article class="fun-card scavenger-card"><div class="fun-card-top"><span class="fun-kicker">TODAY'S LITTLE MISSION</span><span class="live-pill"><i></i> OPEN</span></div><div class="mission-object" id="mission-object">🪷</div><h3>Find the<br><em>little details.</em></h3><p>Spot a marigold somewhere at the venue? Snap a selfie with it and earn points for your team.</p><button class="dark-button" id="mission-button">Take on the mission <span>→</span></button><input id="mission-input" type="file" accept="image/*" capture="user" hidden><small>AI PHOTO CHECK · 50 POINTS UP FOR GRABS</small></article>
+            <article class="fun-card puzzle-card"><div class="fun-card-top"><span class="fun-kicker">A LITTLE LOVE STORY QUIZ</span><span class="puzzle-number">01 / 08</span></div><div class="puzzle-illustration">♡</div><h3 id="puzzle-question">Which city is hosting the wedding?</h3><p id="puzzle-clue">A little clue: the celebrations are in Madhya Pradesh.</p><div class="answer-options" id="answer-options"><button class="answer-option" data-answer="Gwalior">Gwalior</button><button class="answer-option" data-answer="Jaipur">Jaipur</button><button class="answer-option" data-answer="Udaipur">Udaipur</button></div><div class="puzzle-feedback" id="puzzle-feedback"></div></article>
+            <article class="fun-card games-card"><div class="fun-card-top"><span class="fun-kicker">OLD-SCHOOL, BEST-SCHOOL</span><span class="game-stars">✳ ✳ ✳</span></div><div class="game-tokens"><span>🎲</span><span>♟</span></div><h3>One game?<br><em>Maybe five.</em></h3><p>Challenge a cousin to Ludo or see who gets home first in Snakes & Ladders.</p><div class="game-buttons"><button id="ludo-button">Play Ludo <span>↗</span></button><button id="snakes-button">Snakes & ladders <span>↗</span></button></div></article>
+          </div>
+          <div class="leaderboard-strip"><div class="leader-title"><span>✦</span> THE JOY LEAGUE <small>JUST FOR FUN, OBVIOUSLY</small></div><div class="leader-person"><b class="leader-rank">01</b><span class="mini-avatar avatar-amber">G1</span><span>Guest 1 <small>Bride's side</small></span><b class="leader-score">450 <small>pts</small></b></div><div class="leader-person"><b class="leader-rank">02</b><span class="mini-avatar avatar-green">G2</span><span>Guest 2 <small>Groom's side</small></span><b class="leader-score">390 <small>pts</small></b></div><div class="leader-person you"><b class="leader-rank">03</b><span class="mini-avatar avatar-rose">G</span><span>You, guest <small>Your group</small></span><b class="leader-score"><span id="leader-score">120</span> <small>pts</small></b></div></div>
+        </section>
+
+        <section class="section-block story-section" id="story">
+          <div class="story-image"></div><div class="story-copy"><p class="eyebrow muted-eyebrow">A NOTE FROM THE TWO OF THEM</p><h2>And so, their<br><em>next chapter</em> begins.</h2><p id="story-note">Samriddhi and Shubham are getting married! Thank you for being part of their celebration. Explore their story here as they share it with you.</p><div class="signature">With all our love, <span>Samriddhi & Shubham ♡</span></div><button class="text-button story-button" id="open-story">Read their little story <span>→</span></button><div class="story-gallery" id="story-gallery" aria-label="Couple's photos and videos"></div></div>
+        </section>
+        <footer class="footer"><span class="footer-mark">s<span>&</span>s</span><span>MADE WITH LOVE, FOR OUR FAVOURITE PEOPLE</span><span>GWALIOR · 2026 ✦</span></footer>
+      </div>
+    </main>
+    <button class="chat-fab" id="chat-fab" aria-label="Open guest chat"><span>✳</span><i></i></button>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+  <dialog class="app-dialog" id="app-dialog"><div class="dialog-head"><span class="dialog-kicker" id="dialog-kicker">A LITTLE NOTE</span><button class="dialog-close" id="dialog-close" aria-label="Close">×</button></div><div id="dialog-body"></div></dialog>
+  <aside class="chat-panel" id="chat-panel" aria-label="Guest chat">
+    <div class="chat-head"><div><span class="chat-online"></span><strong id="chat-title">The wedding crew</strong><small>48 lovely people · 12 online</small></div><button id="chat-close" aria-label="Close chat">×</button></div>
+    <div class="chat-groups"><button class="chat-group active" data-chat="Everyone">Everyone</button><button class="chat-group" data-chat="Bride's side">Bride's side</button><button class="chat-group" data-chat="Groom's side">Groom's side</button><button class="chat-group" data-chat="College crew">College crew</button></div>
+    <div class="chat-messages" id="chat-messages"><div class="chat-date">TODAY · THE COUNTDOWN IS ON</div><div class="message"><span class="mini-avatar avatar-green">S&amp;S</span><div><small>Samriddhi & Shubham <i>· Couple</i></small><p>We can't wait to celebrate with all of you! 🥹</p><time>10:14 AM</time></div></div><div class="message own-message"><div><small>You <i>· just now</i></small><p>This is going to be so special 💛</p><time>10:19 AM</time></div></div><div class="message"><span class="mini-avatar avatar-amber">♡</span><div><small>A wedding guest <i>· Bride's side</i></small><p>Outfit check: are we going full sparkle for sangeet? ✨</p><time>10:22 AM</time></div></div></div>
+    <form class="chat-compose" id="chat-form"><input id="chat-input" placeholder="Send a little love…" autocomplete="off" aria-label="Message"><button aria-label="Send message" type="submit">↑</button></form>
+    <div class="call-controls"><span>♡ Stay close</span><button id="voice-call">☏ Voice</button><button id="video-call">▣ Video</button><span class="organiser-only">Organiser calls</span></div>
+  </aside>
+  <script src="app.js"></script>
+</body>
+</html>
