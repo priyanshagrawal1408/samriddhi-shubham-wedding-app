@@ -24,6 +24,7 @@ const events = [
   { day: "tba", time: null, title: "Vidaai", icon: "♡", venue: "residence", note: "Details for this ceremony are coming soon.", dressCode: "To be announced.", tag: "Details to come" }
 ];
 let currentDay = "10";
+let currentRole = null;
 let isOrganiser = false;
 let joyPoints = Math.max(120, Number(localStorage.getItem("weddingJoyPoints")) || 120);
 let checkInDone = false;
@@ -58,7 +59,7 @@ $("#score").textContent = joyPoints;
 $("#leader-score").textContent = joyPoints;
 
 function renderEvents() {
-  const dailyEvents = events.filter(event => event.day === currentDay);
+  const dailyEvents = eventsForCurrentRole().filter(event => event.day === currentDay);
   $("#event-list").innerHTML = dailyEvents.map((event, index) => `
     <article class="event-row" data-event="${events.indexOf(event)}" tabindex="0" role="button" aria-label="Details for ${event.title}">
       <span class="event-time">${event.time ? `${event.time} <small>IST</small>` : "TBA"}</span>
@@ -70,6 +71,12 @@ function renderEvents() {
     row.addEventListener("click", () => showEvent(events[Number(row.dataset.event)]));
     row.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showEvent(events[Number(row.dataset.event)]); } });
   });
+}
+
+function eventsForCurrentRole() {
+  return currentRole === "friends"
+    ? events.filter(event => event.day === "10" || event.day === "11")
+    : events;
 }
 
 function openDialog(kicker, content) {
@@ -101,6 +108,7 @@ function showEvent(event) {
 }
 
 $$(".day-tab").forEach(tab => tab.addEventListener("click", () => {
+  if (currentRole === "friends" && tab.dataset.day === "tba") return;
   currentDay = tab.dataset.day;
   $$(".day-tab").forEach(item => item.classList.toggle("active", item === tab));
   renderEvents();
@@ -119,7 +127,8 @@ updateCountdown();
 window.setInterval(updateCountdown, 60000);
 
 $("#full-schedule").addEventListener("click", () => {
-  openDialog("YOUR WEDDING ITINERARY", `<h2 class="dialog-title">Every little moment</h2><div class="dialog-meta">${events.map(event => `<span><b>${event.day === "tba" ? "Date & time TBA" : `Dec ${event.day} · ${event.time} IST`}</b> &nbsp; ${event.title} · ${venues[event.venue].name}</span>`).join("")}</div><p class="dialog-copy">Tap any celebration in the itinerary to see its dress code, address, map, and reminders where times are confirmed.</p>`);
+  const visibleEvents = eventsForCurrentRole();
+  openDialog("YOUR WEDDING ITINERARY", `<h2 class="dialog-title">Every little moment</h2><div class="dialog-meta">${visibleEvents.map(event => `<span><b>${event.day === "tba" ? "Date & time TBA" : `Dec ${event.day} · ${event.time} IST`}</b> &nbsp; ${event.title} · ${venues[event.venue].name}</span>`).join("")}</div><p class="dialog-copy">Tap any celebration in the itinerary to see its dress code, address, map, and reminders where times are confirmed.</p>`);
 });
 
 $("#dialog-close").addEventListener("click", () => $("#app-dialog").close());
@@ -127,9 +136,20 @@ $("#app-dialog").addEventListener("click", event => { if (event.target === $("#a
 
 document.addEventListener("wedding-authenticated", event => {
   const { role, displayName } = event.detail;
+  currentRole = role;
   isOrganiser = role === "organizer";
   document.body.classList.toggle("is-organiser", isOrganiser);
-  $("#session-badge").innerHTML = `✧ <span>${role === "organizer" ? "Organizer" : role === "bride" ? "Bride's family" : "Groom's family"}</span>`;
+  document.body.classList.toggle("is-friends", role === "friends");
+  if (role === "friends") {
+    currentDay = "10";
+    $$(".day-tab").forEach(tab => tab.classList.toggle("active", tab.dataset.day === currentDay));
+    $$(".side-nav .nav-link").forEach(link => link.classList.toggle("active", link.hash === "#schedule"));
+    renderEvents();
+  }
+  const categoryLabel = role === "organizer" ? "Organizer"
+    : role === "bride" ? "Bride's family"
+      : role === "groom" ? "Groom's family" : "Friends";
+  $("#session-badge").innerHTML = `✧ <span>${categoryLabel}</span>`;
   $("#profile-button").querySelector("strong").textContent = displayName;
   $("#profile-button").querySelector("small").textContent = "Shared category account";
   configureChatNavigation(role);
@@ -437,16 +457,20 @@ $("#open-story").addEventListener("click", () => {
 });
 
 function configureChatNavigation(role) {
-  const channels = role === "organizer"
+  const channels = role === "friends" ? []
+    : role === "organizer"
     ? [{ id: "bride", title: "Bride's family" }, { id: "groom", title: "Groom's family" }]
     : [{ id: role, title: role === "bride" ? "Bride's family" : "Groom's family" }];
   const channelButtons = channels.map(channel => `<button class="group-item" data-chat="${channel.id}"><span class="group-dot ${channel.id === "bride" ? "dot-rose" : "dot-sage"}"></span> ${channel.title}</button>`).join("");
   $("#group-list").innerHTML = channelButtons;
   $("#chat-groups").innerHTML = channels.map(channel => `<button class="chat-group" data-chat="${channel.id}">${channel.title}</button>`).join("");
-  $("#chat-head-note").textContent = "Messages use category names. Organizers can review both family chats.";
+  $("#chat-head-note").textContent = role === "friends"
+    ? "Family chat is available to family and organizer accounts only."
+    : "Messages use category names. Organizers can review both family chats.";
   $("#chat-panel").setAttribute("aria-label", "Family and organizer chat");
-  activeChatGroup = role === "organizer" ? "bride" : role;
-  activeChatTitle = activeChatGroup === "bride" ? "Bride's family" : "Groom's family";
+  activeChatGroup = role === "organizer" ? "bride" : role === "friends" ? null : role;
+  activeChatTitle = activeChatGroup === "bride" ? "Bride's family"
+    : activeChatGroup === "groom" ? "Groom's family" : "";
   $("#chat-title").textContent = activeChatTitle;
   $("#chat-panel").classList.remove("open");
   bindGroupButtons();
@@ -486,6 +510,7 @@ function listenToChatMessages(reference) {
 
 function openChat(channel, title) {
   if (!WeddingAuth.role) return toast("Sign in to open family chat.", true);
+  if (WeddingAuth.role === "friends") return toast("Family chat isn't available to the Friends category.", true);
   activeChatGroup = channel;
   activeChatTitle = title || (channel === "bride" ? "Bride's family" : channel === "groom" ? "Groom's family" : "Family chat");
   $("#chat-panel").classList.add("open");
@@ -539,6 +564,7 @@ $("#chat-fab").addEventListener("click", () => {
     return;
   }
   const role = WeddingAuth.role;
+  if (role === "friends") return toast("Family chat isn't available to the Friends category.", true);
   openChat(role === "organizer" ? "bride" : role, role === "groom" ? "Groom's family" : "Bride's family");
 });
 $("#chat-close").addEventListener("click", () => {
@@ -587,7 +613,9 @@ $("#crew-help").addEventListener("click", () => {
 $("#profile-button").addEventListener("click", () => toast("Guest profile · Wedding guest"));
 
 document.addEventListener("wedding-signed-out", () => {
+  currentRole = null;
   document.body.classList.remove("is-organiser");
+  document.body.classList.remove("is-friends");
   $("#chat-panel").classList.remove("open");
   if (activeChatUnsubscribe) activeChatUnsubscribe();
   activeChatUnsubscribe = null;

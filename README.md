@@ -19,8 +19,9 @@ Then visit `http://localhost:8000`.
 - Other ceremony dates and times remain marked “to be announced”; their location is Satyam Residence Tower, Block B, Flat No. 404, Gwalior, with a Google Maps search link in the event details.
 - Arrival check-in with browser geolocation geofencing and a selfie selection.
 - Camera-roll photo capture, preview, and local download.
-- Username/password sign-in with separate shared accounts for the bride's family, groom's family, and organizers.
+- Username/password sign-in with separate shared accounts for the bride's family, groom's family, friends, and organizers.
 - Firestore family group chats: each family can access its own group, and organizers can access both. Messages show the account category, not an individual guest name. Direct messages are not available with shared category accounts.
+- Friends category is limited in the website interface to the December 10–11 itinerary; friends do not have family chat access.
 - Couple story, organiser-editable quiz and story, mini Ludo and Snakes & Ladders, and a photo mission with a joy-points leaderboard.
 - Organizer tools for family announcements and personal or group call previews.
 
@@ -35,18 +36,19 @@ The story and puzzle editor, check-in, games, camera previews, and reminder sett
 The existing Firebase project is `samriddhi-weds-shubham`; its Web app and Firestore database in `asia-south1` already exist. The app uses Firebase email/password sign-in and Firestore, so it does not need Firebase Cloud Functions or SMS-based phone sign-in. Usage remains subject to Firebase Spark and Vercel Hobby quotas. The initial Firebase setup is already complete:
 
 1. Firebase Authentication **Email/Password** is enabled; **Phone** sign-in is disabled.
-2. These three Firebase users have been provisioned. Their passwords are stored only in a local Windows DPAPI-protected file and are never committed. The email aliases are login identifiers only, not mailboxes:
+2. These four Firebase users have been provisioned. Their passwords are stored only in a local Windows DPAPI-protected file and are never committed. The email aliases are login identifiers only, not mailboxes:
 
    | Category username | Firebase account email | Chat label |
    | --- | --- | --- |
    | `BF10067` | `bride-family@samriddhi-weds-shubham.firebaseapp.com` | Bride's Family |
    | `GF20032` | `groom-family@samriddhi-weds-shubham.firebaseapp.com` | Groom's Family |
    | `ORG40023` | `organizer@samriddhi-weds-shubham.firebaseapp.com` | Organizer |
+   | `FR30043` | `friends@samriddhi-weds-shubham.firebaseapp.com` | Friends |
 
    Do not create other wedding users. Anyone with a category's shared password can sign in as that category; anyone with the organizer password has organizer access. Password resets must be performed by an administrator in Firebase Console, followed by updating the local DPAPI file if credentials are rotated.
-3. Firestore rules from `firestore.rules` are published. Bride's Family can read and write only the bride group; Groom's Family can read and write only the groom group; Organizer can read and write both. Other accounts and collections are denied.
+3. Firestore rules from `firestore.rules` are published. Bride's Family can read and write only the bride group; Groom's Family can read and write only the groom group; Organizer can read and write both. Friends and other accounts cannot access chat or other Firestore collections.
 4. `window.WEDDING_AUTH_READY` in `firebase-config.js` is enabled only after provisioning these accounts and rules.
-5. Never put passwords in `firebase-config.js`, source control, or Vercel client-side environment variables.
+5. Friends see only the confirmed December 10–11 events in the website UI; the shared static site is not a confidential data store, so do not add private event details to its client-side files. Never put passwords in `firebase-config.js`, source control, or Vercel client-side environment variables.
 
 The registered Web app config is public. If that Web app is re-registered, replace it in `firebase-config.js` with the public config from Firebase Console:
 

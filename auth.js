@@ -5,7 +5,6 @@
   const appShell = document.querySelector("#app-shell");
   const credentialsForm = document.querySelector("#role-credentials-form");
   const status = document.querySelector("#auth-status");
-  const previewButton = document.querySelector("#preview-button");
   const accounts = {
     BF10067: {
       role: "bride",
@@ -21,6 +20,11 @@
       role: "organizer",
       email: "organizer@samriddhi-weds-shubham.firebaseapp.com",
       label: "Organizer"
+    },
+    FR30043: {
+      role: "friends",
+      email: "friends@samriddhi-weds-shubham.firebaseapp.com",
+      label: "Friends"
     }
   };
   const accountsByEmail = new Map(
@@ -69,21 +73,7 @@
 
   if (window.WEDDING_AUTH_READY !== true) {
     credentialsForm.hidden = true;
-    previewButton.hidden = false;
-    setStatus("Category sign-in and family chat are not active yet. You can explore the guest preview.");
-    previewButton.addEventListener("click", () => {
-      window.WeddingAuth = {
-        role: null,
-        displayName: "Preview guest",
-        user: null
-      };
-      document.body.classList.add("preview-mode");
-      document.querySelector("#session-badge").innerHTML = "♡ <span>Preview only</span>";
-      document.querySelector("#profile-button").querySelector("strong").textContent = "Preview guest";
-      document.querySelector("#profile-button").querySelector("small").textContent = "Guest experience preview";
-      gate.hidden = true;
-      appShell.hidden = false;
-    });
+    setStatus("Category sign-in isn't available yet. Please contact the organizers.", true);
     return;
   }
 
