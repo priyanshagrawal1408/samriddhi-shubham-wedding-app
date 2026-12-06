@@ -143,9 +143,9 @@ document.addEventListener("wedding-authenticated", event => {
   if (role === "friends") {
     currentDay = "10";
     $$(".day-tab").forEach(tab => tab.classList.toggle("active", tab.dataset.day === currentDay));
-    $$(".side-nav .nav-link").forEach(link => link.classList.toggle("active", link.hash === "#schedule"));
     renderEvents();
   }
+  $(".nav-count").textContent = String(eventsForCurrentRole().length);
   const categoryLabel = role === "organizer" ? "Organizer"
     : role === "bride" ? "Bride's family"
       : role === "groom" ? "Groom's family" : "Friends";
@@ -457,20 +457,24 @@ $("#open-story").addEventListener("click", () => {
 });
 
 function configureChatNavigation(role) {
-  const channels = role === "friends" ? []
-    : role === "organizer"
-    ? [{ id: "bride", title: "Bride's family" }, { id: "groom", title: "Groom's family" }]
-    : [{ id: role, title: role === "bride" ? "Bride's family" : "Groom's family" }];
+  const channels = role === "organizer"
+    ? [
+      { id: "bride", title: "Bride's family" },
+      { id: "groom", title: "Groom's family" },
+      { id: "friends", title: "Friends" }
+    ]
+    : role === "friends"
+      ? [{ id: "friends", title: "Friends" }]
+      : [{ id: role, title: role === "bride" ? "Bride's family" : "Groom's family" }];
   const channelButtons = channels.map(channel => `<button class="group-item" data-chat="${channel.id}"><span class="group-dot ${channel.id === "bride" ? "dot-rose" : "dot-sage"}"></span> ${channel.title}</button>`).join("");
   $("#group-list").innerHTML = channelButtons;
   $("#chat-groups").innerHTML = channels.map(channel => `<button class="chat-group" data-chat="${channel.id}">${channel.title}</button>`).join("");
-  $("#chat-head-note").textContent = role === "friends"
-    ? "Family chat is available to family and organizer accounts only."
-    : "Messages use category names. Organizers can review both family chats.";
+  $("#chat-head-note").textContent = "Messages use category names. Organizers can review group chats.";
   $("#chat-panel").setAttribute("aria-label", "Family and organizer chat");
-  activeChatGroup = role === "organizer" ? "bride" : role === "friends" ? null : role;
+  activeChatGroup = role === "organizer" ? "bride" : role;
   activeChatTitle = activeChatGroup === "bride" ? "Bride's family"
-    : activeChatGroup === "groom" ? "Groom's family" : "";
+    : activeChatGroup === "groom" ? "Groom's family"
+      : activeChatGroup === "friends" ? "Friends" : "";
   $("#chat-title").textContent = activeChatTitle;
   $("#chat-panel").classList.remove("open");
   bindGroupButtons();
@@ -510,7 +514,9 @@ function listenToChatMessages(reference) {
 
 function openChat(channel, title) {
   if (!WeddingAuth.role) return toast("Sign in to open family chat.", true);
-  if (WeddingAuth.role === "friends") return toast("Family chat isn't available to the Friends category.", true);
+  if (WeddingAuth.role === "friends" && channel !== "friends") {
+    return toast("Friends can only access the Friends group chat.", true);
+  }
   activeChatGroup = channel;
   activeChatTitle = title || (channel === "bride" ? "Bride's family" : channel === "groom" ? "Groom's family" : "Family chat");
   $("#chat-panel").classList.add("open");
@@ -564,8 +570,10 @@ $("#chat-fab").addEventListener("click", () => {
     return;
   }
   const role = WeddingAuth.role;
-  if (role === "friends") return toast("Family chat isn't available to the Friends category.", true);
-  openChat(role === "organizer" ? "bride" : role, role === "groom" ? "Groom's family" : "Bride's family");
+  openChat(
+    role === "organizer" ? "bride" : role,
+    role === "organizer" ? "Bride's family" : role === "groom" ? "Groom's family" : role === "friends" ? "Friends" : "Bride's family"
+  );
 });
 $("#chat-close").addEventListener("click", () => {
   $("#chat-panel").classList.remove("open");
@@ -608,7 +616,10 @@ $("#voice-call").addEventListener("click", () => openCallSetup("voice"));
 $("#video-call").addEventListener("click", () => openCallSetup("video"));
 $("#crew-help").addEventListener("click", () => {
   const role = WeddingAuth.role;
-  openChat(role === "organizer" ? "bride" : role, role === "groom" ? "Groom's family" : "Bride's family");
+  openChat(
+    role === "organizer" ? "bride" : role,
+    role === "organizer" ? "Bride's family" : role === "groom" ? "Groom's family" : role === "friends" ? "Friends" : "Bride's family"
+  );
 });
 $("#profile-button").addEventListener("click", () => toast("Guest profile · Wedding guest"));
 
@@ -621,6 +632,7 @@ document.addEventListener("wedding-signed-out", () => {
   activeChatUnsubscribe = null;
   $("#group-list").replaceChildren();
   $("#chat-groups").replaceChildren();
+  $(".nav-count").textContent = String(events.length);
   activeChatGroup = null;
   activeChatGroup = null;
 });

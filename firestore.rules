@@ -22,13 +22,21 @@ service cloud.firestore {
           == "organizer@samriddhi-weds-shubham.firebaseapp.com";
     }
 
+    function isFriends() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == "password"
+        && request.auth.token.email
+          == "friends@samriddhi-weds-shubham.firebaseapp.com";
+    }
+
     function signedIn() {
-      return isBride() || isGroom() || isOrganizer();
+      return isBride() || isGroom() || isOrganizer() || isFriends();
     }
 
     function canReadChannel(channel) {
       return (channel == "bride" && (isBride() || isOrganizer()))
-        || (channel == "groom" && (isGroom() || isOrganizer()));
+        || (channel == "groom" && (isGroom() || isOrganizer()))
+        || (channel == "friends" && (isFriends() || isOrganizer()));
     }
 
     function validMessage() {
@@ -43,6 +51,7 @@ service cloud.firestore {
           (isBride() && request.resource.data.senderName == "Bride's Family")
           || (isGroom() && request.resource.data.senderName == "Groom's Family")
           || (isOrganizer() && request.resource.data.senderName == "Organizer")
+          || (isFriends() && request.resource.data.senderName == "Friends")
         )
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0

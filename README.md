@@ -21,7 +21,7 @@ Then visit `http://localhost:8000`.
 - Camera-roll photo capture, preview, and local download.
 - Username/password sign-in with separate shared accounts for the bride's family, groom's family, friends, and organizers.
 - Firestore family group chats: each family can access its own group, and organizers can access both. Messages show the account category, not an individual guest name. Direct messages are not available with shared category accounts.
-- Friends category is limited in the website interface to the December 10–11 itinerary; friends do not have family chat access.
+- Friends can use the guest features and games, see only the December 10–11 itinerary in the website interface, and chat in a separate Friends group. Family chats remain private to their respective categories; organizers can access all groups.
 - Couple story, organiser-editable quiz and story, mini Ludo and Snakes & Ladders, and a photo mission with a joy-points leaderboard.
 - Organizer tools for family announcements and personal or group call previews.
 
@@ -46,7 +46,7 @@ The existing Firebase project is `samriddhi-weds-shubham`; its Web app and Fires
    | `FR30043` | `friends@samriddhi-weds-shubham.firebaseapp.com` | Friends |
 
    Do not create other wedding users. Anyone with a category's shared password can sign in as that category; anyone with the organizer password has organizer access. Password resets must be performed by an administrator in Firebase Console, followed by updating the local DPAPI file if credentials are rotated.
-3. Firestore rules from `firestore.rules` are published. Bride's Family can read and write only the bride group; Groom's Family can read and write only the groom group; Organizer can read and write both. Friends and other accounts cannot access chat or other Firestore collections.
+3. Firestore rules from `firestore.rules` define chat access by group: Bride's Family can use only the bride group; Groom's Family can use only the groom group; Friends can use only the Friends group; Organizer can use all three. Other accounts and collections are denied.
 4. `window.WEDDING_AUTH_READY` in `firebase-config.js` is enabled only after provisioning these accounts and rules.
 5. Friends see only the confirmed December 10–11 events in the website UI; the shared static site is not a confidential data store, so do not add private event details to its client-side files. Never put passwords in `firebase-config.js`, source control, or Vercel client-side environment variables.
 
